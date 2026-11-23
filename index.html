@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0f14">
+<title>Teeth Whitening Try-On — Live Preview</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='3' width='20' height='26' rx='8' fill='%23f4f1e8'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#0d0f14; --panel:#151821; --panel2:#1b1f2a; --line:#262b38;
+    --text:#e9ecf2; --muted:#8b93a7; --accent:#7c9cff; --accent2:#5ee0c6;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+    font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14px}
+  header{display:flex;align-items:center;justify-content:space-between;
+    padding:14px 22px;border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;letter-spacing:.2px}
+  .brand .dot{width:19px;height:22px;
+    border-radius:8px 8px 11px 11px;background:linear-gradient(#fff,#e9e4d6)}
+  .status{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}
+  .pill{padding:4px 10px;border-radius:999px;background:var(--panel2);border:1px solid var(--line)}
+  .pill.ok{color:var(--accent2)} .pill.err{color:#ff7b7b}
+  main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;padding:18px 22px;
+    height:calc(100% - 59px)}
+  .stage{display:flex;flex-direction:column;gap:12px;min-height:0}
+  .viewport{position:relative;flex:1;min-height:360px;background:#07080b;border:1px solid var(--line);
+    border-radius:var(--radius);overflow:hidden;display:flex;align-items:center;justify-content:center}
+  #out{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+  #out.mirror{transform:scaleX(-1)}
+  .empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:14px;text-align:center;color:var(--muted);padding:20px}
+  .empty h2{margin:0;color:var(--text);font-size:20px;font-weight:600}
+  .empty p{margin:0;max-width:420px;line-height:1.5}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  button,.btn{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--text);
+    padding:9px 14px;border-radius:10px;font:inherit;font-weight:500;cursor:pointer;transition:.15s;
+    display:inline-flex;align-items:center;gap:8px}
+  button:hover,.btn:hover{border-color:#3a4256;background:#222736}
+  button.primary,.btn.primary{background:var(--accent);border-color:var(--accent);color:#0b1020;font-weight:600}
+  button.primary:hover{filter:brightness(1.08)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .stagebar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .hint{color:var(--muted);font-size:12.5px}
+  .split{position:absolute;top:0;bottom:0;width:0;border-left:2px solid rgba(255,255,255,.85);
+    cursor:ew-resize;display:none}
+  .split::after{content:"⇆";position:absolute;top:50%;left:-16px;width:30px;height:30px;margin-top:-15px;
+    border-radius:50%;background:#fff;color:#111;display:flex;align-items:center;justify-content:center;font-size:14px}
+  .tag{position:absolute;top:12px;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.55);
+    font-size:12px;font-weight:600;letter-spacing:.3px;display:none}
+  .tag.l{left:12px} .tag.r{right:12px}
+  aside{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;
+    overflow:auto;display:flex;flex-direction:column;gap:18px}
+  aside h3{margin:0 0 10px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);font-weight:600}
+  .shades{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .shade{flex-direction:column;gap:6px;padding:10px 2px;font-size:12px;color:var(--muted)}
+  .shade i{width:26px;height:30px;border-radius:9px 9px 12px 12px;display:block;box-shadow:inset 0 -5px 7px rgba(0,0,0,.14)}
+  .shade.active{border-color:var(--accent);background:rgba(124,156,255,.08);color:var(--text)}
+  .ctl{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+  .ctl label{display:flex;justify-content:space-between;font-size:13px}
+  .ctl label b{font-weight:500;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  .toggle{display:flex;align-items:center;justify-content:space-between;padding:6px 0;font-size:13px}
+  .toggle input{width:36px;height:20px;accent-color:var(--accent)}
+  .upload{border:1px dashed #3a4256;border-radius:10px;padding:10px;text-align:center;color:var(--muted);
+    cursor:pointer;font-size:12.5px;margin-top:10px;display:block}
+  .upload:hover{border-color:var(--accent);color:var(--text)}
+  input[type=file]{display:none}
+  .foot{color:var(--muted);font-size:11.5px;line-height:1.5}
+  .viewport.drop{border-color:var(--accent);box-shadow:0 0 0 3px rgba(124,156,255,.25) inset}
+  .split{touch-action:none}
+  .split::before{content:"";position:absolute;top:0;bottom:0;left:-18px;width:36px}   /* finger-sized grab area */
+  /* phones and narrow windows: the video stays pinned to the top while shades and sliders scroll under it */
+  @media (max-width:900px){
+    html,body{height:auto}
+    header{padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top))}
+    main{display:block;height:auto;padding:0 12px calc(16px + env(safe-area-inset-bottom))}
+    .stage{display:contents}
+    .viewport{position:sticky;top:0;z-index:5;flex:none;min-height:0;width:100%;
+      aspect-ratio:var(--ar,4/3);max-height:56svh;border-radius:0 0 var(--radius) var(--radius);border-top:0}
+    .stagebar{margin:10px 0 12px}
+    .stagebar .hint{flex:1 1 100%}
+    button,.btn{padding:11px 14px}
+    aside{overflow:visible;padding:14px;gap:16px}
+    .ctl{margin-bottom:16px}
+    input[type=range]{height:28px}
+    .toggle{padding:9px 0}
+    .toggle input{width:44px;height:24px}
+  }
+  @media (max-width:900px) and (orientation:landscape){ .viewport{max-height:78svh} }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="dot"></div>Teeth Whitening Try-On</div>
+  <div class="status"><span id="fps" class="pill" style="display:none">— fps</span><span id="status" class="pill">Loading model…</span></div>
+</header>
+
+<main>
+  <section class="stage">
+    <div class="viewport" id="viewport">
+      <canvas id="out"></canvas>
+      <div class="split" id="split"></div>
+      <div class="tag l" id="tagL">BEFORE</div>
+      <div class="tag r" id="tagR">AFTER</div>
+      <div class="empty" id="empty">
+        <h2>See your smile a few shades whiter</h2>
+        <p>Start your camera for a live preview, or upload (or drop in) a photo where you are smiling with your teeth showing. Good, even lighting gives the best result.</p>
+        <div class="row" style="justify-content:center">
+          <button class="primary" id="camBtn2" disabled>Start camera</button>
+          <label class="btn" for="photoIn">Upload photo</label>
+        </div>
+      </div>
+    </div>
+    <div class="stagebar">
+      <div class="row">
+        <button class="primary" id="camBtn" disabled>Start camera</button>
+        <label class="btn" for="photoIn">Upload photo</label>
+        <button id="snapBtn" disabled>Save snapshot</button>
+        <button id="flipBtn" style="display:none" title="Switch between front and back camera">Flip camera</button>
+        <label class="btn" for="modelIn" id="modelPick" style="display:none">Load model file (.task)</label>
+      </div>
+      <div class="hint" id="hint">Tip: smile so your teeth show.</div>
+    </div>
+  </section>
+
+  <aside>
+    <div>
+      <h3>Shade</h3>
+      <div class="shades" id="shades"></div>
+    </div>
+
+    <div>
+      <h3>Adjust</h3>
+      <div class="ctl"><label>Whitening <b id="v_strength"></b></label><input type="range" id="strength" min="0" max="1" step="0.01" value="0.6"></div>
+      <div class="ctl"><label>Brightness <b id="v_bright"></b></label><input type="range" id="bright" min="0" max="1" step="0.01" value="0.5"></div>
+    </div>
+
+    <div>
+      <h3>View</h3>
+      <div class="toggle">Before / after split <input type="checkbox" id="compare"></div>
+      <div class="toggle">Show detected teeth <input type="checkbox" id="debug"></div>
+    </div>
+
+    <div class="foot">
+      Runs fully in your browser. MediaPipe Face Landmarker finds the mouth opening, and the teeth are picked pixel by pixel by colour, so lips, gums and tongue stay as they are. The whitening is a tone change on your own pixels, matched to the white of your eyes in the same frame. No images leave your device.
+    </div>
+  </aside>
+</main>
+
+<video id="video" playsinline muted style="display:none"></video>
+<input type="file" id="photoIn" accept="image/*">
+<input type="file" id="modelIn" accept=".task,.tflite,application/octet-stream">
+
+<script type="module">
+/* MediaPipe Tasks Vision: bundled copy first (works offline), CDNs as fallback */
+let FaceLandmarker, FilesetResolver;
+const LOCAL = location.protocol !== "file:";
+for (const src of [
+  ...(LOCAL ? ["./vision_bundle.mjs"] : []),
+  "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs",
+  "https://unpkg.com/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs",
+]) {
+  try { ({ FaceLandmarker, FilesetResolver } = await import(src)); break; }
+  catch (e) { console.warn("MediaPipe import failed from", src, e); }
+}
+
+/* ---------------- DOM ---------------- */
+const $ = id => document.getElementById(id);
+const out = $("out"), ctx = out.getContext("2d", { willReadFrequently: true });
+const video = $("video"), vp = $("viewport");
+const statusEl = $("status"), fpsEl = $("fps");
+const setStatus = (t, cls = "") => { statusEl.textContent = t; statusEl.className = "pill " + cls; };
+
+/* ---------------- Landmarks (MediaPipe face mesh, 478 points) ---------------- */
+const INNER = [78,191,80,81,82,13,312,311,310,415,308,324,318,402,317,14,87,178,88,95];   // mouth opening
+const OUTER = [61,185,40,39,37,0,267,269,270,409,291,375,321,405,314,17,84,181,91,146];   // outer lip line
+const EYES = [[33,246,161,160,159,158,157,173,133,155,154,153,145,144,163,7],
+              [263,466,388,387,386,385,384,398,362,382,381,380,374,373,390,249]];
+const IRISES = [[468,469,470,471,472],[473,474,475,476,477]];
+
+/* ---------------- State / controls ---------------- */
+const S = { strength:.6, bright:.5, compare:false, debug:false, split:.5 };
+const SHADES = [["Subtle",.3],["Natural",.6],["Bright",.8],["Brightest",1]];
+const shadesEl=$("shades");
+function show(){ $("v_strength").textContent=Math.round(S.strength*100)+"%"; $("v_bright").textContent=Math.round(S.bright*100)+"%";
+  shadesEl.querySelectorAll(".shade").forEach((b,i)=>b.classList.toggle("active",Math.abs(SHADES[i][1]-S.strength)<.005)); }
+SHADES.forEach(([name,v])=>{ const b=document.createElement("button"); b.className="shade";
+  const c=Math.round(mix(226,250,v)), y=Math.round(mix(178,243,v));
+  b.innerHTML=`<i style="background:rgb(${c},${Math.round(mix(214,248,v))},${y})"></i><span>${name}</span>`;
+  b.onclick=()=>{ S.strength=v; $("strength").value=v; show(); requestStill(); }; shadesEl.appendChild(b); });
+["strength","bright"].forEach(k=>$(k).addEventListener("input",e=>{ S[k]=+e.target.value; show(); requestStill(); }));
+["compare","debug"].forEach(k=>$(k).addEventListener("change",e=>{ S[k]=e.target.checked; updateSplitUI(); requestStill(); }));
+function mix(a,b,t){ return a+(b-a)*t; }
+const smooth=(a,b,x)=>{ const t=Math.min(1,Math.max(0,(x-a)/(b-a))); return t*t*(3-2*t); };
+show();
+
+/* ---------------- Small image helpers ---------------- */
+const mkCv=()=>{ const c=document.createElement("canvas"); return [c,c.getContext("2d",{willReadFrequently:true})]; };
+const [anaCv,anaCtx]=mkCv(), [polyCv,polyCtx]=mkCv(), [faceCv,faceCtx]=mkCv(), [eyeCv,eyeCtx]=mkCv();
+let bufN=0, fM, fT, fWr, fWg, fWb, fWw, fY, fA, fB, fC, fDr, fDg, fDb;
+function buffers(n){ if(n>bufN){ bufN=Math.ceil(n*1.5);
+  [fM,fT,fWr,fWg,fWb,fWw,fY,fA,fB,fC,fDr,fDg,fDb]=Array.from({length:13},()=>new Float32Array(bufN)); } }
+function boxBlur(src, tmp, w, h, r){                               // separable box blur in place, edges clamp
+  if(r<1) return; const n=2*r+1;
+  for(let y=0;y<h;y++){ const o=y*w; let s=0;
+    for(let i=-r;i<=r;i++) s+=src[o+Math.min(w-1,Math.max(0,i))];
+    for(let x=0;x<w;x++){ tmp[o+x]=s/n; s+=src[o+Math.min(w-1,x+r+1)]-src[o+Math.max(0,x-r)]; } }
+  for(let x=0;x<w;x++){ let s=0;
+    for(let i=-r;i<=r;i++) s+=tmp[Math.min(h-1,Math.max(0,i))*w+x];
+    for(let y=0;y<h;y++){ src[y*w+x]=s/n; s+=tmp[Math.min(h-1,y+r+1)*w+x]-tmp[Math.max(0,y-r)*w+x]; } }
+}
+const hist=new Float64Array(256);
+function pct(h, p){ let tot=0; for(let i=0;i<256;i++) tot+=h[i]; if(!tot) return -1;
+  let acc=0; const want=tot*p; for(let i=0;i<256;i++){ acc+=h[i]; if(acc>=want) return i; } return 255; }
+const A_LO=-.4, A_SC=255/1.6;                                       // log-chroma histogram range: -0.4 … 1.2
+const aBin=a=>Math.min(255,Math.max(0,Math.round((a-A_LO)*A_SC))), binA=i=>i/A_SC+A_LO;
+const luma=(r,g,b)=>.299*r+.587*g+.114*b;
+
+/* ---------------- Scene references: what "white" and "bright" mean in this frame ---------------- */
+// The white of the eyes is the nearest thing in the frame to a white reference under the same light.
+// Whitened teeth are pulled towards it, never past it, so they keep the frame's colour cast.
+function scleraRef(source, lm, W, H){
+  let sa=0, sb=0, n=0;
+  const hA=new Float64Array(256), hB=new Float64Array(256);
+  for(let e=0;e<2;e++){
+    const pts=EYES[e].map(i=>[lm[i].x*W, lm[i].y*H]);
+    let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const p of pts){ x0=Math.min(x0,p[0]); y0=Math.min(y0,p[1]); x1=Math.max(x1,p[0]); y1=Math.max(y1,p[1]); }
+    const ew=x1-x0, eh=y1-y0; if(ew<10 || eh<ew*.18) continue;      // too small or nearly closed
+    x0=Math.max(0,Math.floor(x0)); y0=Math.max(0,Math.floor(y0)); x1=Math.min(W,Math.ceil(x1)); y1=Math.min(H,Math.ceil(y1));
+    const sw=x1-x0, sh=y1-y0; if(sw<4||sh<3) continue;
+    const k=Math.min(1,48/sw), w=Math.max(4,Math.round(sw*k)), h=Math.max(3,Math.round(sh*k));
+    eyeCv.width=w; eyeCv.height=h; eyeCtx.drawImage(source,x0,y0,sw,sh,0,0,w,h);
+    const d=eyeCtx.getImageData(0,0,w,h).data;
+    polyCv.width=w; polyCv.height=h; polyCtx.clearRect(0,0,w,h); polyCtx.fillStyle="#fff"; polyCtx.beginPath();
+    pts.forEach((p,i)=>polyCtx[i?"lineTo":"moveTo"]((p[0]-x0)*k,(p[1]-y0)*k)); polyCtx.closePath(); polyCtx.fill();
+    const pm=polyCtx.getImageData(0,0,w,h).data;
+    const ic=lm[IRISES[e][0]], icx=(ic.x*W-x0)*k, icy=(ic.y*H-y0)*k;
+    let ir=0; for(let j=1;j<5;j++){ const q=lm[IRISES[e][j]]; ir+=Math.hypot(q.x*W-ic.x*W, q.y*H-ic.y*H); } ir=ir/4*k*1.2;
+    hist.fill(0); const idx=[];
+    for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const i=y*w+x; if(pm[i*4+3]<200) continue;
+      if(Math.hypot(x-icx,y-icy)<ir) continue;
+      idx.push(i); hist[Math.round(luma(d[i*4],d[i*4+1],d[i*4+2]))]++; }
+    if(idx.length<8) continue;
+    const yCut=pct(hist,.6);                                         // brightest 40%: skips lashes, lid shadow, the corner
+    for(const i of idx){ const r=d[i*4], g=d[i*4+1], b=d[i*4+2]; if(luma(r,g,b)<yCut || Math.max(r,g,b)>250) continue;
+      hA[aBin(Math.log((r+2)/(g+2)))]++; hB[aBin(Math.log((g+2)/(b+2)))]++; n++; }
+  }
+  if(n<12) return null;
+  return { a:binA(pct(hA,.25)), b:binA(pct(hB,.25)) };              // low percentile: skin and lid pixels that slipped in are redder
+}
+function faceBright(source, lm, W, H){                              // luma of the face's highlights (95th percentile)
+  let x0=1,y0=1,x1=0,y1=0; for(const i of [10,152,234,454]){ x0=Math.min(x0,lm[i].x); x1=Math.max(x1,lm[i].x); y0=Math.min(y0,lm[i].y); y1=Math.max(y1,lm[i].y); }
+  x0=Math.max(0,x0*W); y0=Math.max(0,y0*H); x1=Math.min(W,x1*W); y1=Math.min(H,y1*H); if(x1-x0<8||y1-y0<8) return 200;
+  faceCv.width=40; faceCv.height=40; faceCtx.drawImage(source,x0,y0,x1-x0,y1-y0,0,0,40,40);
+  const d=faceCtx.getImageData(0,0,40,40).data; hist.fill(0);
+  for(let i=0;i<1600;i++) hist[Math.round(luma(d[i*4],d[i*4+1],d[i*4+2]))]++;
+  return pct(hist,.95);
+}
+
+/* ---------------- Temporal smoothing of the per-frame measurements (live camera only) ---------------- */
+// The mask itself is rebuilt from every frame's own pixels, so it cannot lag the mouth. Only the thresholds are smoothed,
+// which stops the whitening from flickering with sensor noise.
+let mem=null, memT=0;
+function smoothStats(cur, t, live){
+  if(!live){ return cur; }
+  if(!mem || t-memT>400){ mem={...cur}; memT=t; return cur; }
+  const k=1-Math.exp(-(t-memT)/140); memT=t;
+  for(const key in cur){ if(typeof cur[key]!=="number") continue; mem[key]+= (cur[key]-mem[key])*(key==="gate" && cur[key]<mem[key] ? Math.min(1,k*2.5) : k); }
+  return mem;
+}
+const resetFilters=()=>{ mem=null; };
+
+/* ---------------- Teeth whitening ---------------- */
+const ANA_MAX=256;                                                  // the mask is built on a copy of the mouth at most this wide
+const info=window.__teeth={};
+function whiten(source, lm, W, H, t, live){
+  const P=i=>[lm[i].x*W, lm[i].y*H];
+  const inner=INNER.map(P), outer=OUTER.map(P);
+  const mouthW=Math.hypot(inner[10][0]-inner[0][0], inner[10][1]-inner[0][1]);
+  let area=0; for(let i=0;i<inner.length;i++){ const a=inner[i], b=inner[(i+1)%inner.length]; area+=a[0]*b[1]-b[0]*a[1]; }
+  const open=Math.abs(area)/2/(mouthW*mouthW+1e-6);                 // mouth opening area relative to mouth width²
+  info.open=open; info.coverage=0; info.gate=0; info.sep=0; info.box=null;
+  if(mouthW<12 || open<.012){ if(live && mem) smoothStats({...mem,gate:0}, t, true); return false; }
+
+  // region: the lips' bounding box (the lips give the "red" reference), analysed on a small copy
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const p of outer){ x0=Math.min(x0,p[0]); y0=Math.min(y0,p[1]); x1=Math.max(x1,p[0]); y1=Math.max(y1,p[1]); }
+  const pad=mouthW*.04+2; x0=Math.max(0,Math.floor(x0-pad)); y0=Math.max(0,Math.floor(y0-pad)); x1=Math.min(W,Math.ceil(x1+pad)); y1=Math.min(H,Math.ceil(y1+pad));
+  const rw=x1-x0, rh=y1-y0; if(rw<8||rh<4) return false;
+  const k=Math.min(1,ANA_MAX/rw), w=Math.max(8,Math.round(rw*k)), h=Math.max(4,Math.round(rh*k)), n=w*h;
+  const kx=w/rw, ky=h/rh;
+  if(anaCv.width!==w||anaCv.height!==h){ anaCv.width=w; anaCv.height=h; }
+  anaCtx.imageSmoothingQuality="high"; anaCtx.drawImage(source,x0,y0,rw,rh,0,0,w,h);
+  const px=anaCtx.getImageData(0,0,w,h).data;
+  buffers(n);
+
+  // lips in red, mouth opening (grown a little: the landmarks sit slightly inside the lip line) in blue
+  if(polyCv.width!==w||polyCv.height!==h){ polyCv.width=w; polyCv.height=h; }
+  polyCtx.clearRect(0,0,w,h); polyCtx.lineJoin="round";
+  const path=pts=>{ polyCtx.beginPath(); pts.forEach((p,i)=>polyCtx[i?"lineTo":"moveTo"]((p[0]-x0)*kx,(p[1]-y0)*ky)); polyCtx.closePath(); };
+  polyCtx.fillStyle="#f00"; path(outer); polyCtx.fill();
+  const grow=mouthW*kx*.022;
+  polyCtx.fillStyle="#00f"; polyCtx.strokeStyle="#00f"; polyCtx.lineWidth=2*grow; path(inner); polyCtx.fill(); polyCtx.stroke();
+  polyCtx.fillStyle="#0ff"; polyCtx.fill(); polyCtx.lineWidth=3*grow; polyCtx.stroke();   // green = the middle of the opening
+  const pm=polyCtx.getImageData(0,0,w,h).data;
+
+  // per-pixel luma and redness (log R/G: independent of exposure)
+  const hLip=new Float64Array(256), hY=new Float64Array(256);
+  for(let i=0;i<n;i++){ const r=px[i*4], g=px[i*4+1], b=px[i*4+2];
+    const Y=luma(r,g,b), a=Math.log((r+2)/(g+2)); fY[i]=Y; fA[i]=a; fB[i]=Math.log((g+2)/(b+2)); fC[i]=pm[i*4+1]/255;
+    const inMouth=pm[i*4+2]/255*(pm[i*4+3]/255); fM[i]=inMouth;
+    if(inMouth>.5) hY[Math.round(Y)]++;
+    else if(pm[i*4]>200 && pm[i*4+3]>200) hLip[aBin(a)]++; }
+  const aLip=binA(pct(hLip,.5)), yHi=pct(hY,.9);
+  if(yHi<0 || pct(hLip,.5)<0) return false;
+  // teeth = the least red of the bright pixels in the opening; they must be clearly less red than the lips
+  const hA=new Float64Array(256); let nb=0;
+  for(let i=0;i<n;i++) if(fM[i]>.5 && fY[i]>yHi*.5){ hA[aBin(fA[i])]++; nb++; }
+  const cur={ gate:1, aT:binA(pct(hA,.2)), sep:0, yT:0, wa:0, wb:0, cap:0, pa:0, pb:0 };
+  cur.sep=aLip-cur.aT;
+  // luma of the teeth: median of the pixels on the teeth side
+  hist.fill(0); const cut0=cur.aT+cur.sep*.45;
+  for(let i=0;i<n;i++) if(fM[i]>.5 && fY[i]>yHi*.5 && fA[i]<cut0) hist[Math.round(fY[i])]++;
+  cur.yT=Math.max(1,pct(hist,.5));
+  // the whitest shade these teeth already have in this frame (least coloured 15% of the lit teeth pixels)
+  { const hC=new Float64Array(256); const lit=i=>fM[i]>.5 && fA[i]<cut0 && fY[i]>cur.yT*.75 && fY[i]<250;
+    for(let i=0;i<n;i++) if(lit(i)) hC[aBin((fA[i]+fB[i])*.5)]++;
+    const cc=binA(pct(hC,.15))+1e-3; let sa=0, sb=0, c=0;
+    for(let i=0;i<n;i++) if(lit(i) && (fA[i]+fB[i])*.5<=cc){ sa+=fA[i]; sb+=fB[i]; c++; }
+    if(c){ cur.pa=sa/c; cur.pb=sb/c; } }
+  const wr=scleraRef(source, lm, W, H);
+  cur.cap=Math.min(242, faceBright(source, lm, W, H)*1.12);
+  cur.gate=smooth(.07,.15,cur.sep)*smooth(.012,.03,open)*smooth(.004,.012,nb/(w*w));
+  if(wr){ cur.wa=wr.a; cur.wb=wr.b; } else if(mem && live){ cur.wa=mem.wa; cur.wb=mem.wb; } else { cur.wa=NaN; }
+  const noRef=!(cur.wa===cur.wa); if(noRef){ cur.wa=0; cur.wb=0; }
+  const st=smoothStats(cur, t, live);
+  info.sep=st.sep; info.gate=st.gate; info.aLip=aLip; info.aT=st.aT; info.yT=st.yT; info.wa=noRef?null:st.wa; info.wb=noRef?null:st.wb; info.pa=st.pa; info.pb=st.pb;
+  if(st.gate<.02) return false;
+
+  // soft per-pixel teeth mask: inside the opening × not red × not dark
+  const lo=st.aT+st.sep*.32, hi=st.aT+st.sep*.62;
+  let cov=0;
+  for(let i=0;i<n;i++){ let m=0;
+    if(fM[i]>0){ m=fM[i]*(1-smooth(lo,hi,fA[i]))*smooth(st.yT*.3,st.yT*.58,fY[i]); }
+    fT[i]=m; cov+=m; }
+  // keep only what connects to the middle of the opening: a wet highlight on the lip at its rim is white too,
+  // but a band of red lip separates it from the teeth
+  for(let i=0;i<n;i++) fWr[i]=fC[i]>.5 ? fT[i] : 0;
+  for(let it=Math.ceil(grow*2.5)+3; it>0; it--){
+    for(let y=0;y<h;y++){ const o=y*w; for(let x=0;x<w;x++) fWg[o+x]=Math.max(fWr[o+x], x?fWr[o+x-1]:0, x<w-1?fWr[o+x+1]:0); }
+    for(let y=0;y<h;y++){ const o=y*w; for(let x=0;x<w;x++) fWr[o+x]=Math.min(fT[o+x], Math.max(fWg[o+x], y?fWg[o+x-w]:0, y<h-1?fWg[o+x+w]:0)); } }
+  fT.set(fWr.subarray(0,n));
+  // drop isolated specks (wet highlights on the tongue or lip) and feather the edge by about the frame's own softness
+  const rs=Math.max(1,Math.round(mouthW*kx*.012));
+  fWw.set(fT.subarray(0,n)); boxBlur(fWw,fDr,w,h,rs*2);
+  for(let i=0;i<n;i++) fT[i]*=smooth(.12,.35,fWw[i]);
+  boxBlur(fT,fDr,w,h,Math.max(1,Math.round(rs*.6)));
+  info.coverage=cov/(w*w);
+
+  // smooth colour of the teeth (mask-weighted, so lips do not bleed in): the correction is derived from this,
+  // then applied as a per-channel gain to the real pixels. Texture, blur, grain and highlights stay the frame's own.
+  for(let i=0;i<n;i++){ const m=fT[i]; fWr[i]=px[i*4]*m; fWg[i]=px[i*4+1]*m; fWb[i]=px[i*4+2]*m; fWw[i]=m; }
+  const rb=Math.max(1,Math.round(mouthW*kx*.03));
+  boxBlur(fWr,fDr,w,h,rb); boxBlur(fWg,fDr,w,h,rb); boxBlur(fWb,fDr,w,h,rb); boxBlur(fWw,fDr,w,h,rb);
+  // teeth highlights after brightening must stay under the face's own highlight level
+  hist.fill(0); for(let i=0;i<n;i++) if(fT[i]>.5) hist[Math.round(fY[i])]++;
+  const y90=Math.max(1,pct(hist,.9));
+  const s=S.strength*st.gate;
+  const gY=Math.max(1, Math.min(1+s*S.bright*.36, st.cap/y90));
+  const kc=s*.9;
+  // target at full strength: half the colour of the whitest shade the teeth have now. Where the eye white is measurable
+  // and more coloured than that (warm light), stop a little short of it, so the teeth keep the frame's colour cast.
+  let ta=st.pa*.5, tb=st.pb*.5;
+  if(!noRef){ ta=Math.max(ta,Math.min(st.pa,st.wa-.1)); tb=Math.max(tb,Math.min(st.pb,st.wb-.06)); }
+  for(let i=0;i<n;i++){ const m=fT[i]; if(m<.004){ fDr[i]=fDg[i]=fDb[i]=0; continue; }
+    let r,g,b; const ww=fWw[i];
+    if(ww>.05){ r=fWr[i]/ww; g=fWg[i]/ww; b=fWb[i]/ww; } else { r=px[i*4]; g=px[i*4+1]; b=px[i*4+2]; }
+    r=Math.max(2,r); g=Math.max(2,g); b=Math.max(2,b);
+    const a=Math.log(r/g), bb=Math.log(g/b), Y=luma(r,g,b);
+    const a2=a-kc*Math.max(0,a-ta), b2=bb-kc*Math.max(0,bb-tb);
+    const Y2=Y*(1+(gY-1)*(1-smooth(190,250,Y)));
+    const ea=Math.exp(a2), eb=Math.exp(-b2), g2=Y2/(.299*ea+.587+.114*eb);
+    fDr[i]=m*(Math.min(1.8,Math.max(.6,g2*ea/r))-1); fDg[i]=m*(Math.min(1.8,Math.max(.6,g2/g))-1); fDb[i]=m*(Math.min(1.8,Math.max(.6,g2*eb/b))-1); }
+
+  // apply on the full-resolution pixels
+  const full=ctx.getImageData(x0,y0,rw,rh), d=full.data;
+  for(let y=0;y<rh;y++){
+    const fy=Math.min(h-1,Math.max(0,(y+.5)*ky-.5)), yA=fy|0, yB=Math.min(h-1,yA+1), ty=fy-yA;
+    for(let x=0;x<rw;x++){
+      const fx=Math.min(w-1,Math.max(0,(x+.5)*kx-.5)), xA=fx|0, xB=Math.min(w-1,xA+1), tx=fx-xA;
+      const i00=yA*w+xA, i01=yA*w+xB, i10=yB*w+xA, i11=yB*w+xB;
+      const w00=(1-tx)*(1-ty), w01=tx*(1-ty), w10=(1-tx)*ty, w11=tx*ty;
+      const gr=fDr[i00]*w00+fDr[i01]*w01+fDr[i10]*w10+fDr[i11]*w11;
+      const gg=fDg[i00]*w00+fDg[i01]*w01+fDg[i10]*w10+fDg[i11]*w11;
+      const gb=fDb[i00]*w00+fDb[i01]*w01+fDb[i10]*w10+fDb[i11]*w11;
+      if(gr===0 && gg===0 && gb===0) continue;
+      const o=(y*rw+x)*4;
+      d[o]=d[o]*(1+gr)+.5; d[o+1]=d[o+1]*(1+gg)+.5; d[o+2]=d[o+2]*(1+gb)+.5; } }
+  ctx.putImageData(full,x0,y0);
+  info.box={x0,y0,rw,rh,w,h}; info.inner=inner;
+  return true;
+}
+const [dbgCv,dbgCtx]=mkCv();
+function drawDebug(){
+  const b=info.box; if(!b) return;
+  dbgCv.width=b.w; dbgCv.height=b.h; const im=dbgCtx.createImageData(b.w,b.h);
+  for(let i=0;i<b.w*b.h;i++){ im.data[i*4]=40; im.data[i*4+1]=255; im.data[i*4+2]=120; im.data[i*4+3]=fT[i]*150; }
+  dbgCtx.putImageData(im,0,0); ctx.drawImage(dbgCv,b.x0,b.y0,b.rw,b.rh);
+  ctx.strokeStyle="rgba(255,220,60,.9)"; ctx.lineWidth=Math.max(1,out.width/700); ctx.beginPath();
+  info.inner.forEach((p,i)=>ctx[i?"lineTo":"moveTo"](p[0],p[1])); ctx.closePath(); ctx.stroke();
+}
+
+let landmarker=null, mode=null, still=null, stillLm=null, mirrored=false;
+function processFrame(source, W, H, lmList, t, live){
+  ctx.drawImage(source,0,0,W,H);
+  let face=false, teeth=false;
+  if(lmList && lmList.length){ face=true; teeth=whiten(source, lmList[0], W, H, t, live); if(teeth && S.debug) drawDebug(); }
+  else { info.open=0; info.gate=0; info.coverage=0; info.box=null; }
+  if(S.compare){
+    const sx=S.split*W; ctx.save(); ctx.beginPath();
+    if(mirrored) ctx.rect(W-sx,0,sx,H); else ctx.rect(0,0,sx,H);
+    ctx.clip(); ctx.drawImage(source,0,0,W,H); ctx.restore();
+  }
+  return { face, teeth };
+}
+const hintFor=r=> !r.face ? "No face found. Face the camera." : r.teeth ? "Whitening your teeth. Pick a shade on the right." : "Smile or open your mouth a little so your teeth show.";
+
+/* ---------------- Model ---------------- */
+const perf=window.__perf={detect:0,render:0,delegate:""};          // smoothed ms per frame: tracking / whitening
+const MODEL_URLS = [
+  "./face_landmarker.task",                            // bundled copy (when served over http)
+  "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+];
+const WASM_URLS = [
+  ...(LOCAL ? [new URL(".", location.href).href.replace(/\/$/,"")] : []),
+  "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm",
+  "https://unpkg.com/@mediapipe/tasks-vision@0.10.14/wasm",
+];
+async function fetchModel(){
+  const errs=[];
+  for(const u of MODEL_URLS){
+    if(u.startsWith("./") && location.protocol==="file:") continue;
+    try{
+      const r=await fetch(u); if(!r.ok) throw new Error("HTTP "+r.status);
+      const buf=new Uint8Array(await r.arrayBuffer());
+      const head=buf.subarray(0,64); let zip=false;
+      for(let i=0;i<head.length-1;i++) if(head[i]===0x50&&head[i+1]===0x4B){zip=true;break;}
+      if(buf.length<1e6 || !zip) throw new Error("not a valid .task file");  // catches HTML error pages
+      return buf;
+    }catch(e){ errs.push(`${u.split("/")[2]||u}: ${e.message}`); }
+  }
+  throw new Error("Model download failed → "+errs.join(" | "));
+}
+// A software WebGL renderer (no usable GPU: VMs, remote desktops, blocklisted drivers) runs the "GPU" delegate
+// several times slower than the CPU path, so try CPU first there. ?delegate=GPU|CPU overrides.
+function delegateOrder(){
+  const q=(new URLSearchParams(location.search).get("delegate")||"").toUpperCase();
+  if(q==="GPU"||q==="CPU") return [q, q==="GPU"?"CPU":"GPU"];
+  let soft=false;
+  try{ const gl=document.createElement("canvas").getContext("webgl2");
+    if(!gl) soft=true;
+    else{ const x=gl.getExtension("WEBGL_debug_renderer_info"), r=String(x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER));
+      soft=/swiftshader|llvmpipe|software|basic render/i.test(r); gl.getExtension("WEBGL_lose_context")?.loseContext(); }
+  }catch{ soft=true; }
+  return soft ? ["CPU","GPU"] : ["GPU","CPU"];
+}
+async function createLandmarker(model){
+  let lastErr;
+  for(const w of WASM_URLS){
+    let fs;
+    try{ fs=await FilesetResolver.forVisionTasks(w); }catch(e){ lastErr=new Error("WASM load failed ("+w.split("/")[2]+"): "+e.message); continue; }
+    for(const d of delegateOrder()){
+      try{
+        const lmk=await FaceLandmarker.createFromOptions(fs,{ baseOptions:{ modelAssetBuffer:model, delegate:d },
+          runningMode:"VIDEO", numFaces:1, minFaceDetectionConfidence:.5, minFacePresenceConfidence:.5, minTrackingConfidence:.5 });
+        perf.delegate=d; return lmk;
+      }catch(e){ console.warn(d+" delegate failed:", e); lastErr=new Error(d+" init failed: "+(e.message||e)); }
+    }
+  }
+  throw lastErr;
+}
+async function init(localModel){
+  try{
+    if(!FaceLandmarker) throw new Error(LOCAL
+      ? "Could not load MediaPipe (vision_bundle.mjs) from this folder or any CDN"
+      : "Opened as a file and the CDNs are unreachable. Serve this folder (python3 -m http.server 8766) and open http://localhost:8766");
+    setStatus("Downloading face model…");
+    const model = localModel || await fetchModel();
+    setStatus("Starting model…");
+    landmarker = await createLandmarker(model);
+    mode="VIDEO";
+    setStatus("Model ready","ok"); statusEl.title="";
+    $("camBtn").disabled=false; $("camBtn2").disabled=false; $("modelPick").style.display="none";
+    $("hint").textContent="Tip: smile so your teeth show.";
+  }catch(e){
+    console.error(e);
+    const msg=String(e && e.message || e);
+    setStatus("Model failed to load","err"); statusEl.title=msg;
+    $("hint").textContent=msg; $("modelPick").style.display="";
+  }
+}
+$("modelIn").addEventListener("change",async e=>{
+  const f=e.target.files[0]; e.target.value=""; if(f) init(new Uint8Array(await f.arrayBuffer()));
+});
+async function setMode(m){ if(mode!==m){ await landmarker.setOptions({runningMode:m}); mode=m; } }
+
+/* ---------------- Camera ---------------- */
+let stream=null, lastVT=-1, fpsAvg=0, lastT=0, rafId=0, facing="user", lastFoundT=0;
+const frameCv=document.createElement("canvas"), frameCtx=frameCv.getContext("2d",{willReadFrequently:true});
+function sizeOut(W,H){ out.width=W; out.height=H; vp.style.setProperty("--ar",W+" / "+H); }
+async function openStream(){
+  if(!navigator.mediaDevices?.getUserMedia){ setStatus("Camera needs HTTPS or http://localhost","err"); return false; }
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},facingMode:facing},audio:false});
+  }catch(e){
+    setStatus(e && e.name==="NotFoundError" ? "No camera found. Upload a photo instead" : "Camera blocked. Allow access, or open via https / http://localhost","err");
+    return false; }
+  video.srcObject=stream; await video.play();
+  const fm=stream.getVideoTracks()[0]?.getSettings?.().facingMode;   // selfie view is mirrored; the back camera is not
+  mirrored = fm ? fm!=="environment" : facing==="user"; out.classList.toggle("mirror",mirrored);
+  resetFilters(); sizeOut(video.videoWidth,video.videoHeight);
+  return true;
+}
+async function startCamera(){
+  if(stream){ stopCamera(); return; }
+  if(!await openStream()) return;
+  await setMode("VIDEO");
+  still=null; stillLm=null;
+  $("empty").style.display="none"; $("snapBtn").disabled=false; fpsEl.style.display="";
+  $("camBtn").textContent="Stop camera"; setStatus("Model ready","ok"); updateSplitUI();
+  try{ const n=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="videoinput").length;
+    $("flipBtn").style.display = n>1 ? "" : "none"; }catch{}
+  loop();
+}
+async function flipCamera(){
+  if(!stream) return;
+  cancelAnimationFrame(rafId); stream.getTracks().forEach(t=>t.stop()); stream=null;
+  facing = facing==="user" ? "environment" : "user";
+  if(!await openStream()){ facing = facing==="user" ? "environment" : "user"; if(!await openStream()){ stream=null; stopCamera(); return; } }
+  updateSplitUI(); loop();
+}
+function stopCamera(){
+  cancelAnimationFrame(rafId); if(stream) stream.getTracks().forEach(t=>t.stop()); stream=null;
+  $("camBtn").textContent="Start camera"; fpsEl.style.display="none"; $("flipBtn").style.display="none";
+  if(!still){ $("empty").style.display=""; $("snapBtn").disabled=true; ctx.clearRect(0,0,out.width,out.height); updateSplitUI(); }
+}
+const DET_MAX=(v=>v>=256?v:800)(+new URLSearchParams(location.search).get("det"));   // ?det=N overrides
+const detCv=document.createElement("canvas"), detCtx=detCv.getContext("2d",{willReadFrequently:true});
+function loop(){
+  rafId=requestAnimationFrame(loop);
+  if(video.readyState<2 || video.currentTime===lastVT) return;
+  lastVT=video.currentTime;
+  const t=performance.now();
+  if(video.videoWidth && (video.videoWidth!==out.width || video.videoHeight!==out.height)){   // phone rotated
+    sizeOut(video.videoWidth,video.videoHeight); resetFilters(); updateSplitUI(); }
+  // freeze ONE frame: detect and render on the same pixels, so the mask can't trail the mouth
+  if(frameCv.width!==out.width||frameCv.height!==out.height){ frameCv.width=out.width; frameCv.height=out.height; }
+  frameCtx.drawImage(video,0,0,frameCv.width,frameCv.height);
+  // track on a smaller copy: the model works on a ~256 px face crop anyway
+  let detSrc=frameCv; const dk=DET_MAX/Math.max(out.width,out.height);
+  if(dk<.8){ const dw=Math.round(out.width*dk), dh=Math.round(out.height*dk);
+    if(detCv.width!==dw||detCv.height!==dh){ detCv.width=dw; detCv.height=dh; }
+    detCtx.drawImage(frameCv,0,0,dw,dh); detSrc=detCv; }
+  const res=landmarker.detectForVideo(detSrc,t);
+  const tDet=performance.now();
+  const r=processFrame(frameCv,out.width,out.height,res.faceLandmarks,t,true);
+  perf.detect+=(tDet-t-perf.detect)*.1; perf.render+=(performance.now()-tDet-perf.render)*.1;
+  if(r.face) lastFoundT=t; else if(t-lastFoundT>250) resetFilters();
+  $("hint").textContent=hintFor(r);
+  if(lastT){ const f=1000/(t-lastT); fpsAvg=fpsAvg?fpsAvg*.9+f*.1:f; fpsEl.textContent=fpsAvg.toFixed(0)+" fps"; }
+  lastT=t;
+}
+$("camBtn").onclick=startCamera; $("camBtn2").onclick=startCamera; $("flipBtn").onclick=flipCamera;
+
+/* ---------------- Photo ---------------- */
+$("photoIn").addEventListener("change",e=>{ const f=e.target.files[0]; e.target.value=""; loadPhoto(f); });
+async function loadPhoto(f){
+  if(!f||!landmarker) return;
+  const img=new Image(); img.src=URL.createObjectURL(f);
+  try{ await img.decode(); }catch{ $("hint").textContent="That file isn't an image this browser can open."; return; }
+  if(stream) stopCamera();
+  const maxSide=1600, sc=Math.min(1,maxSide/Math.max(img.naturalWidth,img.naturalHeight));
+  const W=Math.round(img.naturalWidth*sc), H=Math.round(img.naturalHeight*sc);
+  const c=document.createElement("canvas"); c.width=W; c.height=H; c.getContext("2d",{willReadFrequently:true}).drawImage(img,0,0,W,H);
+  still=c; mirrored=false; out.classList.remove("mirror"); sizeOut(W,H);
+  await setMode("IMAGE");
+  const res=landmarker.detect(c); stillLm=res.faceLandmarks;
+  resetFilters();
+  $("empty").style.display="none"; $("snapBtn").disabled=false; updateSplitUI();
+  $("hint").textContent=hintFor(processFrame(c,W,H,stillLm,0,false));
+}
+let stillPending=false;
+function requestStill(){
+  if(!still || stream || stillPending) return; stillPending=true;
+  requestAnimationFrame(()=>{ stillPending=false; $("hint").textContent=hintFor(processFrame(still,still.width,still.height,stillLm,0,false)); });
+}
+
+/* ---------------- Before/after split ---------------- */
+const split=$("split");
+for(const ev of ["dragenter","dragover"]) vp.addEventListener(ev,e=>{ if(e.dataTransfer?.types?.includes("Files")){ e.preventDefault(); vp.classList.add("drop"); } });
+for(const ev of ["dragleave","drop"]) vp.addEventListener(ev,()=>vp.classList.remove("drop"));
+vp.addEventListener("drop",e=>{ const f=[...(e.dataTransfer?.files||[])].find(f=>f.type.startsWith("image/")); if(f){ e.preventDefault(); loadPhoto(f); } });
+function updateSplitUI(){
+  const on=S.compare && (stream||still);
+  split.style.display=on?"block":"none"; $("tagL").style.display=on?"block":"none"; $("tagR").style.display=on?"block":"none";
+  if(!on) return;
+  const r=contentRect(), vr=vp.getBoundingClientRect();
+  split.style.left=(r.left-vr.left + S.split*r.width)+"px";
+  split.style.top=(r.top-vr.top)+"px"; split.style.bottom="auto"; split.style.height=r.height+"px";
+}
+function contentRect(){ // on-screen rect of the image inside the object-fit:contain canvas
+  const b=out.getBoundingClientRect(), s=Math.min(b.width/out.width, b.height/out.height);
+  const w=out.width*s, h=out.height*s;
+  return { left:b.left+(b.width-w)/2, top:b.top+(b.height-h)/2, width:w, height:h };
+}
+let dragging=false;
+split.addEventListener("pointerdown",e=>{dragging=true;split.setPointerCapture(e.pointerId);});
+split.addEventListener("pointerup",()=>dragging=false); split.addEventListener("pointercancel",()=>dragging=false);
+split.addEventListener("pointermove",e=>{ if(!dragging) return;
+  const r=contentRect(); S.split=Math.min(.98,Math.max(.02,(e.clientX-r.left)/r.width)); updateSplitUI(); requestStill(); });
+window.addEventListener("resize",updateSplitUI);
+new ResizeObserver(updateSplitUI).observe(out);
+
+/* ---------------- Snapshot ---------------- */
+$("snapBtn").onclick=()=>{
+  const c=document.createElement("canvas"); c.width=out.width; c.height=out.height; const x=c.getContext("2d");
+  if(mirrored){ x.translate(c.width,0); x.scale(-1,1); }
+  x.drawImage(out,0,0);
+  const a=document.createElement("a"); a.href=c.toDataURL("image/png"); a.download="teeth-whitening-tryon.png"; a.click();
+};
+
+init();
+</script>
+</body>
+</html>
