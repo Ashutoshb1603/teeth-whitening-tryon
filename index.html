@@ -395,9 +395,9 @@ function whiten(source, lm, W, H, t, live){
       const gr=fDr[i00]*w00+fDr[i01]*w01+fDr[i10]*w10+fDr[i11]*w11;
       const gg=fDg[i00]*w00+fDg[i01]*w01+fDg[i10]*w10+fDg[i11]*w11;
       const gb=fDb[i00]*w00+fDb[i01]*w01+fDb[i10]*w10+fDb[i11]*w11;
-      if(gr===0 && gg===0 && gb===0) continue;
+      if(Math.abs(gr)<1e-4 && Math.abs(gg)<1e-4 && Math.abs(gb)<1e-4) continue;
       const o=(y*rw+x)*4;
-      d[o]=d[o]*(1+gr)+.5; d[o+1]=d[o+1]*(1+gg)+.5; d[o+2]=d[o+2]*(1+gb)+.5; } }
+      d[o]=d[o]*(1+gr); d[o+1]=d[o+1]*(1+gg); d[o+2]=d[o+2]*(1+gb); } }   // the clamped array rounds
   ctx.putImageData(full,x0,y0);
   info.box={x0,y0,rw,rh,w,h}; info.inner=inner;
   return true;
@@ -612,8 +612,8 @@ function updateSplitUI(){
   if(!on) return;
   const r=contentRect(), vr=vp.getBoundingClientRect();
   split.setAttribute("aria-valuenow",Math.round(S.split*100));
-  split.style.left=(r.left-vr.left + S.split*r.width)+"px";
-  split.style.top=(r.top-vr.top)+"px"; split.style.bottom="auto"; split.style.height=r.height+"px";
+  split.style.left=(r.left-vr.left-vp.clientLeft + S.split*r.width)+"px";
+  split.style.top=(r.top-vr.top-vp.clientTop)+"px"; split.style.bottom="auto"; split.style.height=r.height+"px";
 }
 function contentRect(){ // on-screen rect of the image inside the object-fit:contain canvas
   const b=out.getBoundingClientRect(), s=Math.min(b.width/out.width, b.height/out.height);
